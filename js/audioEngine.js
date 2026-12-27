@@ -37,9 +37,9 @@
     return Math.max(min, Math.min(max, v));
   }
 
-  function humanVel(base, jitter = 0.04) {
+  function humanVel(base, jitter = 0.035) {
     const delta = (Math.random() * 2 - 1) * jitter;
-    return clamp(base + delta, 0.16, 0.96);
+    return clamp(base + delta, 0.25, 1.0);
   }
 
   /**
@@ -103,8 +103,15 @@
       this.sampler = null;
       this.fallbackSynth = null;
       this.reverb = null;
+      this.highpass = null;
       this.eq = null;
-      this.master = null;
+      this.compressor = null;
+      this.masterGain = null;
+      this.limiter = null;
+
+      // Loudness controls
+      this.volumePct = 150;     // 0 - 200 (%)
+      this.speakerBoost = true; // Mobile speaker boost ON by default
 
       // Playback state
       this.isPlaying = false;
@@ -168,33 +175,48 @@
     _initGraph() {
       this.initialized = true;
 
-      // Concert hall warmth chain
-      const limiter = new Tone.Limiter(-1).toDestination();
-      const compressor = new Tone.Compressor({
-        threshold: -16,
-        ratio: 2.5,
+      // Mastering loudness & anti-clipping chain:
+      // Sampler -> Tight Reverb -> Highpass(105Hz) -> Presence EQ -> Compressor -> Master Gain -> Limiter(-1dB) -> Destination
+      this.limiter = new Tone.Limiter(-1).toDestination();
+
+      this.masterGain = new Tone.Gain(this._computeGainValue()).connect(this.limiter);
+
+      this.compressor = new Tone.Compressor({
+        threshold: -20,
+        ratio: 4,
         attack: 0.01,
         release: 0.2
-      }).connect(limiter);
+      }).connect(this.masterGain);
 
-      this.reverb = new Tone.Reverb({
-        decay: 2.2,
-        preDelay: 0.018,
-        wet: 0.24
-      }).connect(compressor);
-
+      // Presence boost (1.5kHz - 4kHz) for crystal-clear mobile speaker cut-through
       this.eq = new Tone.EQ3({
-        low: 1.5,
-        mid: 0.5,
-        high: -1.5
-      }).connect(this.reverb);
+        low: -1.5,
+        mid: 3.0,
+        high: 3.2,
+        lowFrequency: 240,
+        highFrequency: 2200
+      }).connect(this.compressor);
+
+      // Roll off sub-100Hz mud that mobile speakers cannot reproduce, freeing loudness headroom
+      this.highpass = new Tone.Filter({
+        type: 'highpass',
+        frequency: 105,
+        rolloff: -12
+      }).connect(this.eq);
+
+      // Tightened reverb (wet 0.12 - 0.16) so sound stays punchy, close, and clear on phone speakers
+      this.reverb = new Tone.Reverb({
+        decay: 1.65,
+        preDelay: 0.012,
+        wet: 0.15
+      }).connect(this.highpass);
 
       // Immediate warm fallback piano synth (ready in 0ms, used while Salamander loads or offline)
       const fallbackFilter = new Tone.Filter({
         type: 'lowpass',
-        frequency: 2600,
-        Q: 0.7
-      }).connect(this.eq);
+        frequency: 3600,
+        Q: 0.6
+      }).connect(this.reverb);
 
       this.fallbackSynth = new Tone.PolySynth(Tone.Synth, {
         maxPolyphony: 24,
@@ -202,15 +224,42 @@
           type: 'triangle8'
         },
         envelope: {
-          attack: 0.008,
-          decay: 1.4,
-          sustain: 0.22,
-          release: 1.1
+          attack: 0.006,
+          decay: 1.35,
+          sustain: 0.24,
+          release: 1.0
         }
       }).connect(fallbackFilter);
-      this.fallbackSynth.volume.value = -6;
+      this.fallbackSynth.volume.value = 1;
 
       this._loadSalamander();
+    }
+
+    _computeGainValue() {
+      const pct = clamp(this.volumePct, 0, 200) / 100;
+      if (pct <= 0) return 0;
+      // Speaker Boost ON: base ~+8.5dB (2.65x), at default 150% -> ~3.98x (~+12dB) into brickwall limiter(-1dB)
+      // Speaker Boost OFF (headphone mode): base ~1.1x so 100% is clean natural headphone loudness
+      const boostFactor = this.speakerBoost ? 2.65 : 1.1;
+      return pct * boostFactor;
+    }
+
+    setLoudness(volumePct, speakerBoost) {
+      if (typeof volumePct === 'number') this.volumePct = clamp(volumePct, 0, 200);
+      if (typeof speakerBoost === 'boolean') this.speakerBoost = speakerBoost;
+      if (this.masterGain) {
+        const target = this._computeGainValue();
+        try {
+          this.masterGain.gain.rampTo(target, 0.04);
+        } catch (e) {
+          this.masterGain.gain.value = target;
+        }
+      }
+      // Slightly tighten reverb even further when speaker boost is on
+      if (this.reverb) {
+        const isStac = this.exercise && this.exercise.articulation === 'staccato';
+        this.reverb.wet.value = isStac ? 0.12 : (this.speakerBoost ? 0.14 : 0.18);
+      }
     }
 
     _loadSalamander() {
@@ -260,8 +309,8 @@
             this.samplerFailed = true;
             this._emitStatus('fallback', 100);
           }
-        }).connect(this.eq);
-        this.sampler.volume.value = -2;
+        }).connect(this.reverb);
+        this.sampler.volume.value = 4;
       } catch (e) {
         clearTimeout(timeoutId);
         clearInterval(progressTimer);
@@ -288,7 +337,7 @@
       if (!inst) return;
       const noteName = global.TenorStudio.Theory.midiToNote(midi);
       const safeDur = Math.max(0.06, durSec);
-      const safeVel = clamp(velocity, 0.12, 0.96);
+      const safeVel = clamp(velocity, 0.22, 1.0);
 
       try {
         inst.triggerAttackRelease(noteName, safeDur, time, safeVel);
@@ -332,7 +381,7 @@
       await this.unlockAudio();
       const now = Tone.now() + 0.03;
       const voicing = buildChordVoicing(rootMidi, 'I');
-      this._triggerRolledChord([voicing.bass, ...voicing.rh], 0.9, now, 0.56, 'accomp');
+      this._triggerRolledChord([voicing.bass, ...voicing.rh], 0.9, now, 0.74, 'accomp');
     }
 
     /**
@@ -341,7 +390,7 @@
     async previewSingleNote(midi) {
       await this.unlockAudio();
       const now = Tone.now() + 0.02;
-      this._triggerNote(midi, 0.75, now, humanVel(0.72, 0.03), 'melody');
+      this._triggerNote(midi, 0.75, now, humanVel(0.92, 0.03), 'melody');
     }
 
     configure(opts) {
@@ -363,9 +412,11 @@
       this.isPlaying = true;
       this._lastPlayId++;
 
-      // Set reverb wetness subtly based on articulation
+      // Keep reverb tight (0.12 - 0.18) so mobile speakers sound crisp and direct
       if (this.reverb) {
-        this.reverb.wet.value = this.exercise.articulation === 'staccato' ? 0.16 : 0.25;
+        this.reverb.wet.value = this.exercise.articulation === 'staccato'
+          ? 0.12
+          : (this.speakerBoost ? 0.14 : 0.18);
       }
 
       this._queue = [];
@@ -415,7 +466,7 @@
         beats: 1.5,
         exec: (time, secPerBeat) => {
           if (this.cb.onKeyChange) this.cb.onKeyChange(rootMidi, 'intro');
-          this._triggerRolledChord([voicing.bass, ...voicing.rh], secPerBeat * 1.4, time, 0.54, 'accomp');
+          this._triggerRolledChord([voicing.bass, ...voicing.rh], secPerBeat * 1.4, time, 0.74, 'accomp');
         }
       });
     }
@@ -439,11 +490,11 @@
         const isLast = idx === ex.notes.length - 1;
         const isPeak = n.deg === ex.maxInterval;
 
-        // Expressive phrase arc: crescendo ascending, warm peak, gentle tapered cadence
-        let baseVel = 0.64 + relHeight * 0.22;
-        if (isPeak) baseVel += 0.04;
-        if (isLast) baseVel = 0.54;
-        if (n.messa) baseVel = 0.44;
+        // Expressive phrase arc: elevated right-hand melody velocity (0.85 - 1.0) with natural phrasing
+        let baseVel = 0.85 + relHeight * 0.12;
+        if (isPeak) baseVel = Math.min(1.0, baseVel + 0.03);
+        if (isLast) baseVel = 0.82;
+        if (n.messa) baseVel = 0.74;
 
         rawEvents.push({
           beat: beatCursor,
@@ -469,11 +520,11 @@
         rootMidi
       });
 
-      // 2. Accompaniment events based on exercise accompanimentStyle
+      // 2. Accompaniment events based on exercise accompanimentStyle (elevated LH velocity: 0.65 - 0.80)
       const style = ex.accompanimentStyle || 'broken';
       ex.chords.forEach((ch) => {
         const voicing = buildChordVoicing(rootMidi, ch.type);
-        const chDyn = ch.dyn !== undefined ? ch.dyn : 0.48;
+        const chDyn = ch.dyn !== undefined ? clamp(ch.dyn + 0.22, 0.65, 0.82) : 0.72;
 
         if (style === 'staccato') {
           // Crisp bass on beat 0, light detached mid chord on offbeats
@@ -616,9 +667,9 @@
 
               if (this.melodyGuide) {
                 if (n.messa) {
-                  // Messa di Voce: gentle pp cue at start, soft supportive pulse at peak (beat 4)
-                  this._triggerNote(ev.midi, secPerBeat * 4.2, time, humanVel(0.45, 0.02), 'melody');
-                  this._triggerNote(ev.midi, secPerBeat * 4.0, time + secPerBeat * 3.9, humanVel(0.66, 0.02), 'melody');
+                  // Messa di Voce: audible pp cue at start, fuller supportive pulse at peak (beat 4)
+                  this._triggerNote(ev.midi, secPerBeat * 4.2, time, humanVel(0.76, 0.02), 'melody');
+                  this._triggerNote(ev.midi, secPerBeat * 4.0, time + secPerBeat * 3.9, humanVel(0.94, 0.02), 'melody');
                 } else {
                   this._triggerNote(ev.midi, durSec, time, humanVel(ev.baseVel, 0.035), 'melody');
                 }
@@ -707,12 +758,12 @@
         beats: 0.75,
         exec: (time, secPerBeat) => {
           if (this.cb.onBreath) this.cb.onBreath(targetRoot);
-          // 2. Smooth V7 Modulation Bridge chord (rolled softly)
+          // 2. Smooth V7 Modulation Bridge chord (rolled warmly, elevated presence)
           this._triggerRolledChord(
             [v7Voicing.bass, ...v7Voicing.rh],
             secPerBeat * 1.15,
             time,
-            this.loopKey ? 0.44 : 0.50,
+            this.loopKey ? 0.68 : 0.74,
             'accomp'
           );
         }
@@ -728,7 +779,7 @@
             [tonicVoicing.bass, ...tonicVoicing.rh],
             secPerBeat * 1.1,
             time,
-            0.52,
+            0.76,
             'accomp'
           );
         }
