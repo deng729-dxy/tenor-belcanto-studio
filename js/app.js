@@ -346,12 +346,15 @@
       syncEngineConfig();
       state.isPlaying = true;
       renderPlayButton();
-      await requestWakeLock();
+      // IMPORTANT: Start audio FIRST synchronously inside user gesture for iOS Safari & WeChat
       await engine.start();
+      // Request Wake Lock AFTER audio is unlocked so it never breaks iOS gesture chain
+      requestWakeLock();
     } catch (err) {
       state.isPlaying = false;
       renderPlayButton();
-      dom.liveNoteBadge.textContent = '音频启动失败';
+      const msg = (err && err.message) ? err.message.slice(0, 18) : '请刷新重试';
+      dom.liveNoteBadge.textContent = `启动失败: ${msg}`;
       console.error(err);
     }
   }
