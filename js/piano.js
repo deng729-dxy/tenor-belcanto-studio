@@ -10,8 +10,8 @@
   class PianoStrip {
     constructor(containerEl, opts = {}) {
       this.container = containerEl;
-      this.minMidi = opts.minMidi || 48; // C3
-      this.maxMidi = opts.maxMidi || 72; // C5
+      this.minMidi = opts.minMidi || 60; // C4
+      this.maxMidi = opts.maxMidi || 84; // C6
       this.onKeyTap = opts.onKeyTap || null;
       this.keyEls = new Map();
       this.activeRoles = new Map(); // midi -> Set of roles
