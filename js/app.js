@@ -309,10 +309,7 @@
       // 5 4 3 2 1 where top note (5 = +7 semitones) starts at E4 (64) => root = A3 (57)
       state.currentRootMidi = Math.max(state.minMidi, 64 - ex.maxInterval);
     } else {
-      // For comfortable tenor warmup, start short-span (<=5th) exercises at F3 (53) instead of extreme bottom C3,
-      // while wide-span (octave+) exercises start at C3/D3 so their high note lands naturally around C4/D4.
-      const comfortableStart = ex.maxInterval <= 7 ? Theory.noteToMidi('F3') : exDefaultMin;
-      const startRoot = Math.max(state.minMidi, comfortableStart);
+      const startRoot = Math.max(state.minMidi, exDefaultMin);
       const maxRoot = getMaxRootForExercise(ex);
       state.currentRootMidi = Math.min(startRoot, maxRoot);
     }
