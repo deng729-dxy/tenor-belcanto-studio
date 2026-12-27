@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d0f15" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>男高音美声练声室 · Tenor Bel Canto Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Tone.js from jsDelivr CDN (fast & reliable) -->
+  <script src="https://cdn.jsdelivr.net/npm/tone@14.7.77/build/Tone.js"></script>
+</head>
+<body>
+  <div id="app" class="app-shell zone-natural">
+    <!-- Top Header Bar -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <div>
+          <h1 class="brand-title">男高音美声练声室</h1>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <div id="audioStatusPill" class="status-pill" title="钢琴音色状态">
+          <span class="status-dot"></span>
+          <span id="audioStatusText">就绪 · 点击播放</span>
+        </div>
+        <button id="btnSettings" class="icon-pill" type="button" aria-label="声部与音域设置">
+          <span id="voicePresetShort">抒情</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Exercise Selector Trigger -->
+    <button id="btnOpenExercises" class="exercise-picker-bar" type="button">
+      <div class="ex-picker-left">
+        <span id="exStageBadge" class="stage-tag">阶段一</span>
+        <div class="ex-picker-text">
+          <span id="exTitleDisplay" class="ex-title">1. 弹唇五度连音</span>
+          <span id="exNotationDisplay" class="ex-notation">1 2 3 4 5 4 3 2 1</span>
+        </div>
+      </div>
+      <div class="ex-picker-right">
+        <span class="ex-count-hint">17条曲库</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+    </button>
+
+    <!-- Main Visual Stage Card (Hero Area) -->
+    <main class="hero-stage">
+      <section id="stageCard" class="stage-card">
+        <!-- Passaggio Zone & Anticipation Banner -->
+        <div class="stage-top-row">
+          <div id="zoneBadge" class="zone-badge">自然声区 · C3–C♯4</div>
+          <div id="wakeLockBadge" class="wake-badge hidden" title="练声期间屏幕保持常亮">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            <span>常亮</span>
+          </div>
+        </div>
+
+        <!-- Big Key & Peak Pitch Readout -->
+        <div class="pitch-hero-grid">
+          <div class="pitch-block">
+            <span class="pitch-label">当前调性</span>
+            <div id="currentKeyDisplay" class="pitch-big">C 大调</div>
+          </div>
+          <div class="pitch-divider" aria-hidden="true"></div>
+          <div class="pitch-block">
+            <span class="pitch-label">本组最高音</span>
+            <div id="peakNoteDisplay" class="pitch-big peak-highlight">G3</div>
+          </div>
+        </div>
+
+        <!-- Live Phrase Progress Bar / Breath State -->
+        <div class="phrase-status-row">
+          <div id="liveNoteBadge" class="live-note-pill">准备就绪</div>
+          <div class="phrase-progress-track">
+            <div id="phraseProgressFill" class="phrase-progress-fill"></div>
+          </div>
+        </div>
+
+        <!-- Smart Mixed-Vowel Modification Formula Box -->
+        <div id="formulaBox" class="formula-box">
+          <div id="anticipationTag" class="anticipation-tag hidden">⚡ 即将到达高音 · 提前关闭</div>
+          <div id="formulaMain" class="formula-main">纯母音 [a]</div>
+          <div id="formulaDetail" class="formula-detail">自然明亮的意大利纯母音 [a]，下巴松弛垂落</div>
+        </div>
+
+        <!-- Exclusive Bel Canto Coaching Tip -->
+        <div class="tip-box">
+          <span class="tip-label">要领</span>
+          <p id="coachingTip" class="tip-text">放松嘴唇与下巴，气息均匀托住，让气流自然带动唇颤</p>
+        </div>
+      </section>
+
+      <!-- Vowel Switcher Strip -->
+      <div class="vowel-bar" role="group" aria-label="母音切换">
+        <span class="vowel-bar-label">母音</span>
+        <div class="vowel-pills">
+          <button type="button" class="vowel-btn active" data-vowel="a">a</button>
+          <button type="button" class="vowel-btn" data-vowel="e">e</button>
+          <button type="button" class="vowel-btn" data-vowel="i">i</button>
+          <button type="button" class="vowel-btn" data-vowel="o">o</button>
+          <button type="button" class="vowel-btn" data-vowel="u">u</button>
+        </div>
+      </div>
+
+      <!-- Compact Horizontal Piano Keyboard Strip (C3 - C5) -->
+      <section class="piano-section" aria-label="钢琴键盘显示">
+        <div class="piano-legend">
+          <span>C3–C5 实时琴键（可点击试音）</span>
+          <span class="legend-dots">
+            <i class="dot dot-trans"></i>过渡区
+            <i class="dot dot-cover"></i>关闭区
+          </span>
+        </div>
+        <div id="pianoContainer" class="piano-container"></div>
+      </section>
+    </main>
+
+    <!-- Bottom Thumb-Friendly Control Dock -->
+    <footer class="control-dock">
+      <!-- Primary Transport Row -->
+      <div class="transport-row">
+        <button id="btnPrevKey" class="transport-side-btn" type="button" aria-label="降半音">
+          <span class="step-symbol">♭ −½</span>
+          <span class="step-sub">降半音</span>
+        </button>
+
+        <button id="btnPlayPause" class="play-btn" type="button" aria-label="播放或暂停">
+          <svg id="iconPlay" width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <svg id="iconPause" class="hidden" width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+        </button>
+
+        <button id="btnNextKey" class="transport-side-btn" type="button" aria-label="升半音">
+          <span class="step-symbol">♯ +½</span>
+          <span class="step-sub">升半音</span>
+        </button>
+      </div>
+
+      <!-- Practice Mode Toggle Row -->
+      <div class="toggles-row">
+        <button id="btnDirection" class="toggle-chip active-soft" type="button">
+          <span id="directionIcon">↑</span>
+          <span id="directionText">自动上行</span>
+        </button>
+
+        <button id="btnLoopKey" class="toggle-chip" type="button">
+          <span>🔒</span>
+          <span>单调死磕</span>
+        </button>
+
+        <button id="btnMelody" class="toggle-chip active-soft" type="button">
+          <span>🎹</span>
+          <span>主旋律引导</span>
+        </button>
+      </div>
+
+      <!-- Tempo Slider & Fine-Tune Row -->
+      <div class="tempo-row">
+        <button id="btnBpmMinus" class="bpm-step-btn" type="button" aria-label="减速5">−5</button>
+        <div class="tempo-slider-wrap">
+          <div class="tempo-label-row">
+            <span>速度</span>
+            <strong id="bpmDisplay">92 BPM</strong>
+            <span id="rangeQuickDisplay" class="range-mini">C3 – G4</span>
+          </div>
+          <input id="bpmSlider" type="range" min="50" max="168" value="92" step="1" aria-label="速度调节" />
+        </div>
+        <button id="btnBpmPlus" class="bpm-step-btn" type="button" aria-label="加速5">+5</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== Bottom Sheet: 17-Exercise Library ==================== -->
+  <div id="exerciseDrawer" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="男高音练声曲库">
+    <div class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2>男高音美声练声曲库（17条）</h2>
+        <button id="btnCloseExercises" class="sheet-close" type="button" aria-label="关闭">✕</button>
+      </div>
+      <div id="stageTabs" class="stage-tabs" role="tablist"></div>
+      <div id="exerciseList" class="exercise-list"></div>
+    </div>
+  </div>
+
+  <!-- ==================== Bottom Sheet: Voice, Passaggio & Range Settings ==================== -->
+  <div id="settingsDrawer" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="声部与音域设置">
+    <div class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2>声部换声点与音域设置</h2>
+        <button id="btnCloseSettings" class="sheet-close" type="button" aria-label="关闭">✕</button>
+      </div>
+
+      <div class="settings-body">
+        <!-- Voice Subtype Preset -->
+        <div class="setting-group">
+          <label class="setting-title">男高音声部细分预设</label>
+          <div id="voicePresetList" class="preset-grid"></div>
+        </div>
+
+        <!-- Manual Passaggio Fine-Tuning -->
+        <div class="setting-group">
+          <label class="setting-title">手动微调换声点音高</label>
+          <div class="passaggio-tune-grid">
+            <div class="tune-card">
+              <span class="tune-label">第一换声点（过渡区）</span>
+              <div class="tune-controls">
+                <button id="btnPrimoDown" type="button" class="tune-btn">−</button>
+                <strong id="primoNoteValue" class="tune-val amber-text">D4</strong>
+                <button id="btnPrimoUp" type="button" class="tune-btn">+</button>
+              </div>
+            </div>
+            <div class="tune-card">
+              <span class="tune-label">第二换声点（核心关闭）</span>
+              <div class="tune-controls">
+                <button id="btnSecondoDown" type="button" class="tune-btn">−</button>
+                <strong id="secondoNoteValue" class="tune-val coral-text">F4</strong>
+                <button id="btnSecondoUp" type="button" class="tune-btn">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Custom Vocal Range -->
+        <div class="setting-group">
+          <label class="setting-title">起止练声音域自定义（最高可至 C5）</label>
+          <div class="range-select-grid">
+            <div class="range-field">
+              <span>最低起始音</span>
+              <select id="selectMinNote"></select>
+            </div>
+            <div class="range-field">
+              <span>最高上限音</span>
+              <select id="selectMaxNote"></select>
+            </div>
+          </div>
+          <p class="setting-hint">注：系统会自动根据当前练声曲的音程跨度计算调性上限，确保最高演唱音不超过所选上限。</p>
+        </div>
+
+        <button id="btnResetSettings" class="reset-btn" type="button">恢复抒情男高音默认设置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts (standard script tags so it works both on static hosts AND local file://) -->
+  <script src="js/passaggio.js"></script>
+  <script src="js/exercises.js"></script>
+  <script src="js/audioEngine.js"></script>
+  <script src="js/piano.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
