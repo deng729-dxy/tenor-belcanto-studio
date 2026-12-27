@@ -43,23 +43,22 @@
   }
 
   /**
-   * Build musical chord voicings (MIDI notes) for left & right hand
-   * Centered cleanly around tenor vocal register so piano sounds warm and rich.
+   * Build musical chord voicings (MIDI notes) for left & right hand.
+   * Left hand sits warmly in A2–G3 (MIDI 45–55) so it stays clear on phone speakers;
+   * Right hand sits in the classic Middle-C register C4–B4 (MIDI 60–71).
    */
   function buildChordVoicing(rootMidi, chordType) {
-    // Keep bass anchor warm in octave 2-3 (C2=36 to B2=47, or up to E3=52)
-    let bassRoot = rootMidi - 12;
-    while (bassRoot > 48) bassRoot -= 12;
-    while (bassRoot < 36) bassRoot += 12;
+    let bassRoot = rootMidi;
+    while (bassRoot > 55) bassRoot -= 12;
+    while (bassRoot < 45) bassRoot += 12;
 
-    // Mid-register accompaniment anchor around C3-G4
-    let midRoot = rootMidi;
-    while (midRoot < 48) midRoot += 12;
-    while (midRoot > 60) midRoot -= 12;
+    let midRoot = rootMidi + 12;
+    while (midRoot < 60) midRoot += 12;
+    while (midRoot > 71) midRoot -= 12;
 
     switch (chordType) {
       case 'IV': {
-        const b = bassRoot + 5 <= 50 ? bassRoot + 5 : bassRoot - 7;
+        const b = bassRoot + 5 <= 57 ? bassRoot + 5 : bassRoot - 7;
         return {
           bass: b,
           lh: [b, b + 7, b + 12],
@@ -67,7 +66,7 @@
         };
       }
       case 'V': {
-        const b = bassRoot + 7 <= 51 ? bassRoot + 7 : bassRoot - 5;
+        const b = bassRoot + 7 <= 58 ? bassRoot + 7 : bassRoot - 5;
         return {
           bass: b,
           lh: [b, b + 7, b + 12],
@@ -75,7 +74,7 @@
         };
       }
       case 'V7': {
-        const b = bassRoot + 7 <= 51 ? bassRoot + 7 : bassRoot - 5;
+        const b = bassRoot + 7 <= 58 ? bassRoot + 7 : bassRoot - 5;
         return {
           bass: b,
           lh: [b, b + 7, b + 10],
