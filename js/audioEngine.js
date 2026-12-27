@@ -44,22 +44,22 @@
 
   /**
    * Build musical chord voicings (MIDI notes) for left & right hand
-   * Centered cleanly around tenor vocal register so piano sounds warm and rich.
+   * Stratified for bright C4–C6 melody guide:
+   *  - Left hand bass sits naturally in C2–G3 (MIDI 36–55), tracking smoothly up to C3–C4 when melody reaches C5–C6.
+   *  - Inner harmonic cushion sits cleanly in C3–F4 (MIDI 48–65) beneath the C4–C6 right-hand melody.
    */
   function buildChordVoicing(rootMidi, chordType) {
-    // Keep bass anchor warm in octave 2-3 (C2=36 to B2=47, or up to E3=52)
-    let bassRoot = rootMidi - 12;
-    while (bassRoot > 48) bassRoot -= 12;
+    let bassRoot = rootMidi - 24;
     while (bassRoot < 36) bassRoot += 12;
+    while (bassRoot > 55) bassRoot -= 12;
 
-    // Mid-register accompaniment anchor around C3-G4
-    let midRoot = rootMidi;
+    let midRoot = rootMidi - 12;
     while (midRoot < 48) midRoot += 12;
-    while (midRoot > 60) midRoot -= 12;
+    while (midRoot > 65) midRoot -= 12;
 
     switch (chordType) {
       case 'IV': {
-        const b = bassRoot + 5 <= 50 ? bassRoot + 5 : bassRoot - 7;
+        const b = bassRoot + 5 <= 58 ? bassRoot + 5 : bassRoot - 7;
         return {
           bass: b,
           lh: [b, b + 7, b + 12],
@@ -67,7 +67,7 @@
         };
       }
       case 'V': {
-        const b = bassRoot + 7 <= 51 ? bassRoot + 7 : bassRoot - 5;
+        const b = bassRoot + 7 <= 59 ? bassRoot + 7 : bassRoot - 5;
         return {
           bass: b,
           lh: [b, b + 7, b + 12],
@@ -75,7 +75,7 @@
         };
       }
       case 'V7': {
-        const b = bassRoot + 7 <= 51 ? bassRoot + 7 : bassRoot - 5;
+        const b = bassRoot + 7 <= 59 ? bassRoot + 7 : bassRoot - 5;
         return {
           bass: b,
           lh: [b, b + 7, b + 10],
@@ -109,13 +109,13 @@
       // Playback state
       this.isPlaying = false;
       this.exercise = null;
-      this.currentRootMidi = 48; // C3
+      this.currentRootMidi = 60; // C4
       this.bpm = 92;
       this.melodyGuide = true;
       this.loopKey = false;
       this.direction = 'up'; // 'up' | 'down'
-      this.minMidi = 48;     // C3
-      this.maxMidi = 69;     // A4
+      this.minMidi = 60;     // C4
+      this.maxMidi = 81;     // A5
 
       // Event queue & scheduler
       this._timerId = null;
