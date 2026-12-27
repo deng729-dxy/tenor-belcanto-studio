@@ -27,6 +27,10 @@
     minMidi: Theory.noteToMidi('C4'), // 60
     maxMidi: Theory.noteToMidi('A5'), // 81
 
+    // Loudness settings
+    volumePct: 150,
+    speakerBoost: true,
+
     wakeLock: null
   };
 
@@ -77,6 +81,11 @@
     bpmDisplay: document.getElementById('bpmDisplay'),
     rangeQuickDisplay: document.getElementById('rangeQuickDisplay'),
 
+    btnSpeakerBoost: document.getElementById('btnSpeakerBoost'),
+    speakerBoostLabel: document.getElementById('speakerBoostLabel'),
+    volumeSlider: document.getElementById('volumeSlider'),
+    volumeDisplay: document.getElementById('volumeDisplay'),
+
     // Exercise Drawer
     exerciseDrawer: document.getElementById('exerciseDrawer'),
     btnCloseExercises: document.getElementById('btnCloseExercises'),
@@ -111,6 +120,8 @@
       if (typeof saved.secondoMidi === 'number') state.secondoMidi = saved.secondoMidi;
       if (typeof saved.minMidi === 'number') state.minMidi = saved.minMidi;
       if (typeof saved.maxMidi === 'number') state.maxMidi = saved.maxMidi;
+      if (typeof saved.volumePct === 'number') state.volumePct = saved.volumePct;
+      if (typeof saved.speakerBoost === 'boolean') state.speakerBoost = saved.speakerBoost;
     } catch (e) {
       // Ignore storage errors in private browsing
     }
@@ -123,7 +134,9 @@
         primoMidi: state.primoMidi,
         secondoMidi: state.secondoMidi,
         minMidi: state.minMidi,
-        maxMidi: state.maxMidi
+        maxMidi: state.maxMidi,
+        volumePct: state.volumePct,
+        speakerBoost: state.speakerBoost
       }));
     } catch (e) {}
   }
@@ -337,6 +350,7 @@
       minMidi: state.minMidi,
       maxMidi: state.maxMidi
     });
+    engine.setLoudness(state.volumePct, state.speakerBoost);
   }
 
   // ==================== Playback Control ====================
@@ -486,6 +500,13 @@
 
     // Melody guide button
     dom.btnMelody.classList.toggle('active-soft', state.melodyGuide);
+
+    // Speaker boost & volume controls
+    dom.btnSpeakerBoost.classList.toggle('active', state.speakerBoost);
+    dom.btnSpeakerBoost.setAttribute('aria-pressed', String(state.speakerBoost));
+    dom.speakerBoostLabel.textContent = state.speakerBoost ? '外放增强' : '耳机标准';
+    dom.volumeSlider.value = state.volumePct;
+    dom.volumeDisplay.textContent = `${state.volumePct}%`;
 
     // Vowel active state
     dom.vowelButtons.forEach((btn) => {
@@ -642,6 +663,27 @@
     });
     dom.btnBpmMinus.addEventListener('click', () => setBpm(state.bpm - 5));
     dom.btnBpmPlus.addEventListener('click', () => setBpm(state.bpm + 5));
+
+    // Volume & Speaker Boost
+    dom.volumeSlider.addEventListener('input', (e) => {
+      state.volumePct = parseInt(e.target.value, 10);
+      dom.volumeDisplay.textContent = `${state.volumePct}%`;
+      engine.setLoudness(state.volumePct, state.speakerBoost);
+      savePrefs();
+    });
+
+    dom.btnSpeakerBoost.addEventListener('click', () => {
+      state.speakerBoost = !state.speakerBoost;
+      // When switching to headphone standard mode, gently adjust default if still at 150%
+      if (!state.speakerBoost && state.volumePct === 150) {
+        state.volumePct = 100;
+      } else if (state.speakerBoost && state.volumePct === 100) {
+        state.volumePct = 150;
+      }
+      engine.setLoudness(state.volumePct, state.speakerBoost);
+      savePrefs();
+      renderControls();
+    });
 
     // Vowels
     dom.vowelButtons.forEach((btn) => {
