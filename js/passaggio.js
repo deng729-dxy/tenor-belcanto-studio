@@ -1,5 +1,5 @@
 /**
- * Tenor Bel Canto Studio — Music Theory & Passaggio Smart Alert System
+ * Tenor Bel Canto Studio — Music Theory & Passaggio Smart Alert System (C4 – C6 Treble-Clef Tenor System)
  */
 (function (global) {
   'use strict';
@@ -41,7 +41,7 @@
     return (octave + 1) * 12 + semi;
   }
 
-  // Tenor voice subtype presets
+  // Tenor voice subtype presets (C4 – C6 system, +1 octave aligned with treble-clef tenor vocalise)
   // primoMidi: start of 1st passaggio (transition zone)
   // secondoMidi: start of 2nd passaggio (core cover zone)
   // highMidi: start of high register above 2nd passaggio
@@ -50,25 +50,25 @@
       id: 'lyric',
       name: '抒情男高音',
       sub: 'Tenore Lirico（默认）',
-      primoMidi: 62,   // D4 (Transition: D4 - E4)
-      secondoMidi: 65, // F4 (Core Cover: F4 - G4)
-      highMidi: 68     // G#4 - C5
+      primoMidi: 74,   // D5 (Transition: D5 - E5)
+      secondoMidi: 77, // F5 (Core Cover: F5 - G5)
+      highMidi: 80     // G#5 - C6
     },
     leggero: {
       id: 'leggero',
       name: '轻型男高音',
       sub: 'Tenore di Grazia / 轻巧抒情',
-      primoMidi: 63,   // D#4 (Transition: D#4 - F4)
-      secondoMidi: 66, // F#4 (Core Cover: F#4 - G#4)
-      highMidi: 69     // A4 - C5
+      primoMidi: 75,   // D#5 (Transition: D#5 - F5)
+      secondoMidi: 78, // F#5 (Core Cover: F#5 - G#5)
+      highMidi: 81     // A5 - C6
     },
     dramatic: {
       id: 'dramatic',
       name: '戏剧男高音',
       sub: 'Tenore Drammatico / 强力男高音',
-      primoMidi: 61,   // C#4 (Transition: C#4 - D#4)
-      secondoMidi: 64, // E4  (Core Cover: E4 - F#4)
-      highMidi: 67     // G4 - B4
+      primoMidi: 73,   // C#5 (Transition: C#5 - D#5)
+      secondoMidi: 76, // E5  (Core Cover: E5 - F#5)
+      highMidi: 79     // G5 - B5
     }
   };
 
@@ -150,13 +150,14 @@
     const v = VOWEL_FORMULAS[vowel] || VOWEL_FORMULAS.a;
     const primoName = midiToDisplayNote(config.primoMidi);
     const secondoName = midiToDisplayNote(config.secondoMidi);
+    const highMidi = config.highMidi !== undefined ? config.highMidi : config.secondoMidi + 3;
 
     if (zone === 'natural') {
       return {
         zone: 'natural',
         themeClass: 'zone-natural',
         badge: '自然声区',
-        rangeNote: `C3 – ${midiToDisplayNote(config.primoMidi - 1)}`,
+        rangeNote: `C4 – ${midiToDisplayNote(config.primoMidi - 1)}`,
         headline: '纯正明亮的意大利母音',
         formulaMain: `纯母音 [${v.vowel}]`,
         formulaDetail: v.naturalTip,
@@ -182,7 +183,7 @@
         zone: 'cover',
         themeClass: 'zone-cover',
         badge: '第二换声点 · 核心关闭区',
-        rangeNote: `${secondoName} – ${midiToDisplayNote((config.highMidi || config.secondoMidi + 3) - 1)}`,
+        rangeNote: `${secondoName} – ${midiToDisplayNote(highMidi - 1)}`,
         headline: '核心关闭区（Copertura）：立即应用混合母音转换',
         formulaMain: v.coverFormula,
         formulaDetail: v.coverDetail,
@@ -194,7 +195,7 @@
       zone: 'high',
       themeClass: 'zone-cover',
       badge: '高声区 · 头腔关闭',
-      rangeNote: `${midiToDisplayNote(config.highMidi || config.secondoMidi + 3)} – C5`,
+      rangeNote: `${midiToDisplayNote(highMidi)} – C6`,
       headline: '高声区释放：保持关闭空间与头腔高位置穿透力',
       formulaMain: v.coverFormula,
       formulaDetail: v.coverDetail,
