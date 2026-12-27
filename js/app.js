@@ -5,13 +5,13 @@
   'use strict';
 
   const { Theory, STAGES, EXERCISES, PianoAudioEngine, PianoStrip } = global.TenorStudio;
-  const STORAGE_KEY = 'tenor_belcanto_prefs_v1';
+  const STORAGE_KEY = 'tenor_belcanto_prefs_v2';
 
   // ==================== State ====================
   const state = {
     exerciseIndex: 0,
     stageFilter: 0, // 0 = all, 1..5 = stage id
-    currentRootMidi: 48, // C3
+    currentRootMidi: 60, // C4
     bpm: EXERCISES[0].defaultBpm,
     direction: 'up', // 'up' | 'down'
     loopKey: false,
@@ -20,12 +20,12 @@
     isPlaying: false,
     anticipating: false,
 
-    // Voice & Range settings
+    // Voice & Range settings (C4 – C6 system)
     voicePresetId: 'lyric',
     primoMidi: Theory.VOICE_PRESETS.lyric.primoMidi,
     secondoMidi: Theory.VOICE_PRESETS.lyric.secondoMidi,
-    minMidi: Theory.noteToMidi('C3'), // 48
-    maxMidi: Theory.noteToMidi('A4'), // 69
+    minMidi: Theory.noteToMidi('C4'), // 60
+    maxMidi: Theory.noteToMidi('A5'), // 81
 
     wakeLock: null
   };
@@ -250,8 +250,8 @@
   });
 
   const piano = new PianoStrip(dom.pianoContainer, {
-    minMidi: 48, // C3
-    maxMidi: 72, // C5
+    minMidi: 60, // C4
+    maxMidi: 84, // C6
     onKeyTap: (midi) => {
       engine.previewSingleNote(midi);
     }
@@ -299,15 +299,14 @@
     state.direction = ex.defaultDirection || 'up';
     state.vowel = ex.defaultVowel || 'a';
 
-    // Set smart starting root key based on exercise direction and range
-    const exDefaultMin = Theory.noteToMidi(ex.defaultMinNote || 'C3');
-    const exDefaultMax = Theory.noteToMidi(ex.defaultMaxNote || 'A4');
+    // Set smart starting root key based on exercise direction and range (C4 – C6)
+    const exDefaultMin = Theory.noteToMidi(ex.defaultMinNote || 'C4');
 
-    // Special case: Exercise 17 (Cooldown) starts from E4 (top) going down to C3
+    // Special case: Exercise 17 (Cooldown) starts from E5 (top) going down to C4
     if (ex.id === 'ex-17') {
       state.direction = 'down';
-      // 5 4 3 2 1 where top note (5 = +7 semitones) starts at E4 (64) => root = A3 (57)
-      state.currentRootMidi = Math.max(state.minMidi, 64 - ex.maxInterval);
+      // 5 4 3 2 1 where top note (5 = +7 semitones) starts at E5 (76) => root = A4 (69)
+      state.currentRootMidi = Math.max(state.minMidi, 76 - ex.maxInterval);
     } else {
       const startRoot = Math.max(state.minMidi, exDefaultMin);
       const maxRoot = getMaxRootForExercise(ex);
@@ -376,8 +375,8 @@
 
   function shiftSemitone(delta) {
     const ex = getCurrentExercise();
-    const minRoot = 43; // G2 hard floor
-    const maxRoot = 72 - ex.maxInterval; // Keep peak <= C5 (72)
+    const minRoot = 55; // G3 hard floor
+    const maxRoot = 84 - ex.maxInterval; // Keep peak <= C6 (84)
     const next = Math.max(minRoot, Math.min(maxRoot, state.currentRootMidi + delta));
     state.currentRootMidi = next;
     clearAnticipation();
@@ -557,9 +556,9 @@
 
   // ==================== Settings Drawer Rendering ====================
   function populateRangeSelects() {
-    // Min note options: A2 (45) to C4 (60)
+    // Min note options: A3 (57) to C5 (72)
     dom.selectMinNote.innerHTML = '';
-    for (let m = 45; m <= 60; m++) {
+    for (let m = 57; m <= 72; m++) {
       const opt = document.createElement('option');
       opt.value = m;
       opt.textContent = Theory.midiToDisplayNote(m);
@@ -567,9 +566,9 @@
       dom.selectMinNote.appendChild(opt);
     }
 
-    // Max note options: E4 (64) to C5 (72)
+    // Max note options: E5 (76) to C6 (84)
     dom.selectMaxNote.innerHTML = '';
-    for (let m = 64; m <= 72; m++) {
+    for (let m = 76; m <= 84; m++) {
       const opt = document.createElement('option');
       opt.value = m;
       opt.textContent = Theory.midiToDisplayNote(m);
@@ -671,9 +670,9 @@
       if (e.target === dom.settingsDrawer) closeDrawer(dom.settingsDrawer);
     });
 
-    // Manual Passaggio tuning
+    // Manual Passaggio tuning (C4 – C6 system)
     dom.btnPrimoDown.addEventListener('click', () => {
-      if (state.primoMidi > 58) {
+      if (state.primoMidi > 70) {
         state.primoMidi -= 1;
         savePrefs();
         renderAll();
@@ -694,7 +693,7 @@
       }
     });
     dom.btnSecondoUp.addEventListener('click', () => {
-      if (state.secondoMidi < 70) {
+      if (state.secondoMidi < 82) {
         state.secondoMidi += 1;
         savePrefs();
         renderAll();
@@ -726,8 +725,8 @@
       state.voicePresetId = 'lyric';
       state.primoMidi = Theory.VOICE_PRESETS.lyric.primoMidi;
       state.secondoMidi = Theory.VOICE_PRESETS.lyric.secondoMidi;
-      state.minMidi = Theory.noteToMidi('C3');
-      state.maxMidi = Theory.noteToMidi('A4');
+      state.minMidi = Theory.noteToMidi('C4');
+      state.maxMidi = Theory.noteToMidi('A5');
       savePrefs();
       syncEngineConfig();
       renderSettingsDrawer();
