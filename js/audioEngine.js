@@ -131,24 +131,33 @@
      */
     async unlockAudio() {
       if (typeof Tone === 'undefined') {
-        throw new Error('Tone.js 未加载，请检查网络连接');
+        throw new Error('音频引擎未加载');
       }
+      // Fire Tone.start() synchronously inside the tap gesture before any await
+      const startPromise = Tone.start();
       try {
-        await Tone.start();
-        const raw = Tone.context && Tone.context.rawContext;
-        if (raw && raw.state === 'suspended') {
-          await raw.resume();
-        }
-        // Silent 1-sample unlock for strict iOS Safari
-        if (raw && raw.createBuffer) {
-          const buf = raw.createBuffer(1, 1, 22050);
-          const src = raw.createBufferSource();
-          src.buffer = buf;
-          src.connect(raw.destination);
-          if (src.start) src.start(0);
+        const raw = Tone.context && (Tone.context.rawContext || Tone.context._context);
+        if (raw) {
+          if (raw.state === 'suspended' && raw.resume) {
+            raw.resume();
+          }
+          // Silent 1-sample unlock for strict iOS Safari / WeChat WebView
+          if (raw.createBuffer) {
+            const buf = raw.createBuffer(1, 1, 22050);
+            const src = raw.createBufferSource();
+            src.buffer = buf;
+            src.connect(raw.destination);
+            if (src.start) src.start(0);
+          }
         }
       } catch (e) {
-        console.warn('Audio unlock warning:', e);
+        console.warn('Audio raw unlock warning:', e);
+      }
+
+      try {
+        await startPromise;
+      } catch (e) {
+        console.warn('Tone.start warning:', e);
       }
 
       if (!this.initialized) {
